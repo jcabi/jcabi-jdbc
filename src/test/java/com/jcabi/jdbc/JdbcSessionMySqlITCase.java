@@ -16,7 +16,6 @@ import org.testcontainers.containers.JdbcDatabaseContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
-import org.testcontainers.utility.DockerImageName;
 
 /**
  * Integration case for {@link JdbcSession} on MySQL.
@@ -31,11 +30,18 @@ final class JdbcSessionMySqlITCase {
      */
     @Container
     private final JdbcDatabaseContainer<?> container =
-        new MySQLContainer(
-            DockerImageName
-                .parse("mysql/mysql-server:latest")
-                .asCompatibleSubstituteFor("mysql")
+        new MySQLContainer("mysql:8.0.46");
+
+    @Test
+    void runsExpectedMysqlVersion() throws Exception {
+        MatcherAssert.assertThat(
+            "MySQL server version does not match the pinned image",
+            new JdbcSession(this.source())
+                .sql("SELECT VERSION()")
+                .select(new SingleOutcome<>(String.class)),
+            Matchers.is("8.0.46")
         );
+    }
 
     @Test
     void worksWithExecute() throws Exception {
